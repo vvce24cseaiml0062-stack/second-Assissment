@@ -3,9 +3,9 @@ pipeline {
     agent any
 
     tools {
-    jdk 'JDK 25'
-    maven 'Maven3'
-}
+        jdk 'JDK 25'
+        maven 'Maven3'
+    }
 
     stages {
 
@@ -37,20 +37,23 @@ pipeline {
             }
         }
 
-       stage('SonarQube Analysis') {
-    steps {
-        echo 'Starting SonarQube analysis'
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Starting SonarQube analysis'
 
-        withSonarQubeEnv('SonarQube-Local') {
-            withCredentials([
-                string(credentialsId: 'sonar-token',
-                       variable: 'SONAR_TOKEN')
-            ]) {
-                bat 'mvn sonar:sonar -Dsonar.token=%SONAR_TOKEN%'
+                withSonarQubeEnv('SonarQube-Local') {
+                    withCredentials([
+                        string(
+                            credentialsId: 'sonar-token',
+                            variable: 'SONAR_TOKEN'
+                        )
+                    ]) {
+                        bat 'mvn sonar:sonar -Dsonar.token=%SONAR_TOKEN%'
+                    }
+                }
             }
         }
     }
-}
 
     post {
         success {
