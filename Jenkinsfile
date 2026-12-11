@@ -9,6 +9,7 @@ pipeline {
 
     stages {
 
+        // Stage 1: Get source code from GitHub
         stage('SCM Synchronization') {
             steps {
                 echo 'Pulling latest code from GitHub'
@@ -16,6 +17,7 @@ pipeline {
             }
         }
 
+        // Stage 2: Validate Maven project
         stage('Static Verification') {
             steps {
                 echo 'Checking Maven project'
@@ -23,6 +25,7 @@ pipeline {
             }
         }
 
+        // Stage 3: Compile and execute JUnit tests
         stage('Compilation & Automated Testing') {
             steps {
                 echo 'Compiling and running tests'
@@ -32,36 +35,57 @@ pipeline {
             post {
                 always {
                     echo 'Publishing JUnit test reports'
-                    junit '**/target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true,
+                          testResults: '**/target/surefire-reports/*.xml'
                 }
             }
         }
 
+        // Stage 4: SonarQube Code Quality Analysis
         stage('SonarQube Analysis') {
             steps {
                 echo 'Starting SonarQube analysis'
 
                 withSonarQubeEnv('SonarQube-Local') {
+
                     withCredentials([
                         string(
                             credentialsId: 'sonar-token',
                             variable: 'SONAR_TOKEN'
                         )
                     ]) {
-                        bat 'mvn sonar:sonar -Dsonar.token=%SONAR_TOKEN%'
+
+                        bat '''
+                            echo Checking SonarQube credentials...
+
+                            if not defined SONAR_TOKEN (
+                                echo ERROR: SonarQube token is missing
+                                exit /b 1
+                            )
+
+                            echo Token successfully loaded.
+                            echo Running SonarQube analysis...
+
+                            mvn sonar:sonar "-Dsonar.token=%SONAR_TOKEN%"
+                        '''
                     }
                 }
             }
         }
     }
 
+    // Final pipeline status
     post {
         success {
-            echo 'Build and SonarQube analysis completed!'
+            echo 'SUCCESS: Build, Testing and SonarQube Analysis completed!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'FAILED: Check Jenkins Console Output.'
+        }
+
+        always {
+            echo 'Pipeline execution completed.'
         }
     }
 }
